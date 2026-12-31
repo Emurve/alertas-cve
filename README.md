@@ -85,7 +85,6 @@ Sin clave de NVD, `alertas.py` tarda alrededor de medio minuto, porque respeta e
 
 - NVD puede tardar días en analizar un CVE nuevo, así que algunos llegan antes por CISA KEV.
 - Se filtra por producto, no por versión: puede avisarte de un fallo que tu versión ya tiene corregido.
-- Si un CVE ya avisado empieza a explotarse más tarde y entra en CISA KEV, no se vuelve a avisar.
 - Sin IA, las descripciones llegan en inglés, tal como las publica cada fuente.
 
 ## Licencia

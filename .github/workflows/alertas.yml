@@ -1,0 +1,39 @@
+name: alertas
+on:
+  schedule:
+    - cron: "17 * * * *"   # cada hora (GitHub puede retrasarlo unos minutos)
+  workflow_dispatch:       # botón "Run workflow" para probar a mano
+
+permissions:
+  contents: write          # para guardar vistos.json
+
+concurrency: alertas       # nunca dos ejecuciones a la vez (evita avisos duplicados)
+
+jobs:
+  alertas:
+    if: vars.AVISOS_ACTIVOS == 'true'   # apagado hasta que crees esta variable (ver README)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Instalar la librería de Claude (solo si hay clave)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: if [ -n "$ANTHROPIC_API_KEY" ]; then pip install -r requirements.txt; fi
+      - run: python alertas.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Guardar avisos enviados
+        if: always() && hashFiles('vistos.json') != ''
+        run: |
+          git config user.name "alertas-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vistos.json
+          git diff --cached --quiet || (git commit -m "Actualizar avisos enviados" && git push)

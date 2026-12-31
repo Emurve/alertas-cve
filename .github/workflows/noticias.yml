@@ -1,0 +1,23 @@
+name: noticias
+on:
+  schedule:
+    - cron: "0 7 * * *"   # 07:00 UTC = 08:00 en España en invierno (09:00 en verano)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  noticias:
+    if: vars.AVISOS_ACTIVOS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python noticias.py
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

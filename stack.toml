@@ -1,0 +1,57 @@
+# Stack de EJEMPLO: cámbialo por el tuyo, mejor en un repositorio privado (ver README).
+
+modelo = "claude-haiku-5-5"  # solo se usa si existe el secreto ANTHROPIC_API_KEY
+dias = 7                     # ventana de búsqueda hacia atrás
+max_alertas = 10             # tope de mensajes por ejecución (evita avalanchas)
+
+# Productos vigilados.
+#   kev: palabras que se buscan (palabra completa) en "fabricante producto" de CISA KEV.
+#   cpe: prefijo CPE para buscar CVE críticos recientes en NVD (sin cpe, no se consulta NVD).
+[[producto]]
+nombre = "WordPress"
+kev = ["wordpress"]
+cpe = "cpe:2.3:a:wordpress:wordpress"
+
+[[producto]]
+nombre = "nginx"
+kev = ["nginx"]
+cpe = "cpe:2.3:a:f5:nginx"
+
+[[producto]]
+nombre = "PostgreSQL"
+kev = ["postgresql"]
+cpe = "cpe:2.3:a:postgresql:postgresql"
+
+[[producto]]
+nombre = "Linux"
+kev = ["linux kernel"]
+cpe = "cpe:2.3:o:linux:linux_kernel"
+
+[[producto]]
+nombre = "Chrome"
+kev = ["google chromium", "google chrome"]
+# Sin cpe a propósito: Chrome publica decenas de críticos al mes y se actualiza solo. Solo avisa si se explotan.
+
+# Librerías por ecosistema de GitHub Advisories
+# (composer, maven, pip, npm, nuget, go, rubygems, rust...). Solo avisos críticos.
+[paquetes]
+npm = ["express", "next", "axios"]
+pip = ["django", "flask", "requests"]
+maven = ["org.apache.logging.log4j:log4j-core", "org.springframework:spring-core"]
+
+# Resumen diario de noticias. Una sección por categoría:
+#   feeds: URLs RSS/Atom. palabras: si no está vacía, solo titulares que contengan alguna.
+[noticias]
+max_por_categoria = 8
+
+[noticias.categoria."💻 Tecnología"]
+feeds = ["https://feeds.weblogssl.com/xataka2", "https://hipertextual.com/feed"]
+palabras = []
+
+[noticias.categoria."🛡️ Ciberseguridad"]
+feeds = ["https://www.incibe.es/incibe-cert/alerta-temprana/avisos/feed", "https://feeds.feedburner.com/TheHackersNews"]
+palabras = []
+
+[noticias.categoria."🚀 Espacio"]
+feeds = ["https://danielmarin.naukas.com/feed/", "https://www.esa.int/rssfeed/Our_Activities/Space_Science", "https://www.space.com/feeds/all"]
+palabras = []

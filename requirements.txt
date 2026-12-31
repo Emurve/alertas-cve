@@ -1,0 +1,1 @@
+anthropic>=2.25,<3  # opcional: solo para que Claude redacte los avisos

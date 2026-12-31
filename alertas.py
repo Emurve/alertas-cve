@@ -211,13 +211,28 @@ def preparar(dry):
         sys.exit(f"Faltan variables de entorno: {', '.join(faltan)}. Para probar sin enviar, usa --dry-run.")
 
 
+def explotada(alerta):
+    """True si la alerta viene de CISA KEV, sola o combinada con otra fuente."""
+    return "CISA KEV" in alerta["fuente"]
+
+
+def hay_que_avisar(alerta, vistos):
+    if alerta["id"] not in vistos:
+        return True  # nunca se ha avisado de este CVE
+    previo = vistos[alerta["id"]]
+    ya_avisada_explotada = isinstance(previo, dict) and previo["explotada"]
+    if explotada(alerta) and not ya_avisada_explotada:
+        return True  # ya se avisó, pero ahora se está explotando
+    return False
+
+
 def main():
     dry = "--dry-run" in sys.argv
     preparar(dry)
     cfg = tomllib.loads((BASE / "stack.toml").read_text(encoding="utf-8"))
     vistos = json.loads(VISTOS.read_text()) if VISTOS.exists() else {}
     alertas = recopilar(cfg, date.today() - timedelta(days=cfg["dias"]))
-    nuevas = [a for a in alertas if a["id"] not in vistos][: cfg["max_alertas"]]
+    nuevas = [a for a in alertas if hay_que_avisar(a, vistos)][: cfg["max_alertas"]]
     print(f"{len(alertas)} coincidencias, {len(nuevas)} nuevas")
     fallidas = 0
     try:
@@ -231,7 +246,7 @@ def main():
                 print(f'AVISO: no se pudo enviar {a["id"]}: {e}', file=sys.stderr)
                 fallidas += 1
                 continue
-            vistos[a["id"]] = date.today().isoformat()
+            vistos[a["id"]] = {"fecha": date.today().isoformat(), "explotada": explotada(a)}
     finally:
         if not dry:  # guarda lo enviado aunque falle a mitad, para no repetir avisos
             VISTOS.write_text(json.dumps(vistos, indent=1, sort_keys=True))

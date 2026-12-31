@@ -116,6 +116,27 @@ class Envio(unittest.TestCase):
         self.assertEqual(set(vistos), {"CVE-2"})  # CVE-1 no se marca: saldrá en la próxima ejecución
         self.assertEqual(salida, "1 avisos sin enviar")
 
+    def test_vuelve_a_avisar_si_empieza_a_explotarse(self):
+        enviar = mock.Mock()
+
+        # Ejecución 1: llega por NVD, se avisa
+        vistos, _ = self.ejecutar([alerta("CVE-1", fuente="NVD")], enviar)
+        self.assertEqual(enviar.call_count, 1)
+
+        # Ejecución 2: ahora está en CISA KEV, se avisa otra vez
+        vistos, _ = self.ejecutar([alerta("CVE-1", fuente="CISA KEV (explotada activamente)")], enviar, vistos)
+        self.assertEqual(enviar.call_count, 2)
+
+        # Ejecución 3: sigue en KEV, ya no se avisa
+        vistos, _ = self.ejecutar([alerta("CVE-1", fuente="CISA KEV (explotada activamente)")], enviar, vistos)
+        self.assertEqual(enviar.call_count, 2)
+
+    def test_respeta_el_maximo_de_avisos(self):
+        enviar = mock.Mock()
+        muchas = [alerta(f"CVE-{n}") for n in range(15)]
+        self.ejecutar(muchas, enviar)
+        self.assertEqual(enviar.call_count, 10)  # max_alertas en stack.toml; el resto sale en la próxima ejecución
+
 
 class Noticias(unittest.TestCase):
     RSS = (b"<rss><channel><item><title>A &amp; B</title><link>http://a</link>"
